@@ -1434,8 +1434,15 @@ var ATK = {
   stab:     {w:0.30, a:0.08, r:0.26, range:4.0, arc:0.50, dmg:22, post:20, dp:8,   kind:'stab',    lunge:2.6,  heavy:false}, // 枪·连突
   spin:     {w:0.42, a:0.14, r:0.30, range:3.7, arc:1.75, dmg:26, post:28, dp:11,  kind:'spin',    lunge:1.4,  heavy:false}, // 回旋斩·前半
   spin2:    {w:0.24, a:0.14, r:0.42, range:3.7, arc:1.75, dmg:28, post:30, dp:12,  kind:'spin2',   lunge:1.4,  heavy:true},  // 回旋斩·后半（反手）
-  leap:     {w:0.62, a:0.14, r:0.50, range:3.8, arc:1.05, dmg:34, post:36, dp:16,  kind:'leap',    lunge:3.2,  heavy:true}   // 跳劈：纵身跃起后抡刀砸落
+  leap:     {w:0.62, a:0.14, r:0.50, range:3.8, arc:1.05, dmg:34, post:36, dp:16,  kind:'leap',    lunge:3.2,  heavy:true},  // 跳劈：纵身跃起后抡刀砸落
+  // ---- 三阶段 · 刀枪混用（wpn 覆盖默认武器：刀=katana / 枪=spear，招式之间即时换手）----
+  ks1:      {w:0.28, a:0.09, r:0.22, range:3.0, arc:1.15, dmg:20, post:24, dp:10,  kind:'slash',   lunge:2.6,  heavy:false, wpn:'katana'}, // 刀·迅斩
+  ks2:      {w:0.24, a:0.09, r:0.22, range:3.0, arc:1.15, dmg:21, post:24, dp:10,  kind:'slash2',  lunge:2.4,  heavy:false, wpn:'katana'}, // 刀·逆袈裟
+  ks3:      {w:0.38, a:0.12, r:0.42, range:3.15,arc:1.10, dmg:27, post:34, dp:14,  kind:'slash3',  lunge:3.0,  heavy:true,  wpn:'katana'}, // 刀·兜割（收招）
+  sth:      {w:0.34, a:0.12, r:0.30, range:4.2, arc:0.42, dmg:36, post:26, dp:12,  kind:'thrust',  lunge:5.0,  heavy:false, wpn:'spear'}   // 枪·疾突（危 · 可弹 / 可见切）
 };
+// 该招式默认使用的武器（三阶段默认长枪，刀枪组合技按 wpn 临时切换）
+function atkWeapon(A){ return (A && A.wpn) || (isshin.phase >= 2 ? 'spear' : 'katana'); }
 // 会显示「危」字的招式类型
 var PERIL_KINDS = {thrust:1, sweep:1, bolt:1, iai:1, dragon:1, dragon2:1, onemind:1, onemind2:1, onemind3:1};
 function atkScale(i){ return i.phase === 3 ? 1.25 : (i.phase === 2 ? 1.12 : 1); }
@@ -1708,6 +1715,7 @@ function startPhase3(){
   sfxPerilous();
   FX.spawn(i.x, 1.0, i.z, 44, {speed:3.4, life:1.2, g:-2, r:1, gc:0.35, b:0.25, size:0.08});
   addText(i.x, 2.6, i.z, '第 三 阶 段', '#e2b84a', 46, 1.8);
+  addText(i.x, 2.2, i.z, '刀 · 枪 · 雷', '#c95a3a', 24, 1.8);
   addText(i.x, 2.2, i.z, '雷 · 竜閃 · 一心', '#c95a3a', 24, 1.8);
 }
 
@@ -1873,9 +1881,28 @@ function startDodge(mx, mz){
    敌人 AI
    ============================================================ */
 function startIsshinAttack(name){
+  var prevW = isshin.weapon, A = ATK[name];
+  var wpn = atkWeapon(A);
+  if(wpn && wpn !== prevW && isshin.state === 'attack'){
+    // 刀 / 枪换手：手边一个小闪光提示（克制，不打断节奏）
+    sparkBurst(isshin.x, 1.25, isshin.z, 6, 0.55, 0, 0);
+    spawnImpact(isshin.x, 1.25, isshin.z, 0.5, 0xffe2b0, 0.1);
+  }
+  isshin.weapon = wpn;
   isshin.state = 'attack';
   isshin.st = 0;
-  isshin.act = {name:name, atk:ATK[name], t:0, phase:'windup'};
+  isshin.act = {name:name, atk:A, t:0, phase:'windup'};
+}
+// 回到待机时拿回常驻武器（一阶段太刀，二三阶段长枪）
+function resetIsshinWeapon(){
+  var i = isshin;
+  if(i.state !== 'attack' || !i.act) i.weapon = (i.phase >= 2) ? 'spear' : 'katana';
+}
+// 按权重从候选表里挑一组连段（表项：[权重, 连段]）
+function pickSeq(list, r){
+  var acc = 0;
+  for(var k=0;k<list.length;k++){ acc += list[k][0]; if(r < acc) return list[k][1]; }
+  return list[list.length-1][1];
 }
 function chooseAttack(){
   var i = isshin;
@@ -1892,10 +1919,11 @@ function chooseAttack(){
     else if(d > 2.9) seq = r < 0.24 ? ['stab','stab','thrust'] : (r < 0.44 ? ['slash','slash2','slash3'] : (r < 0.60 ? ['sweep','slash2'] : (r < 0.76 ? ['cross','slash2'] : (r < 0.90 ? ['leap'] : ['spin','spin2']))));
     else             seq = r < 0.16 ? ['heavy','slash'] : (r < 0.32 ? ['sweep','slash2'] : (r < 0.46 ? ['thrust','stab'] : (r < 0.62 ? ['spin','spin2'] : (r < 0.76 ? ['leap'] : (r < 0.90 ? ['cross','slash2'] : ['stab','stab','thrust'])))));
   } else {
-    // 三阶段 · 雷：落雷 / 竜閃 / 双竜閃 / 一心三连 / 居合不在（持枪）——全部招式混搭，节奏更快
-    if(d > 5.0)      seq = r < 0.22 ? ['dragon2'] : (r < 0.42 ? ['dragon'] : (r < 0.60 ? ['bolt'] : (r < 0.78 ? ['thrust','stab'] : (r < 0.90 ? ['leap'] : ['onemind','onemind2','onemind3']))));
-    else if(d > 3.1) seq = r < 0.16 ? ['dragon2'] : (r < 0.32 ? ['onemind','onemind2','onemind3'] : (r < 0.46 ? ['leap'] : (r < 0.58 ? ['spin','spin2'] : (r < 0.72 ? ['stab','stab','thrust'] : (r < 0.86 ? ['cross','slash2'] : ['sweep','slash2'])))));
-    else             seq = r < 0.16 ? ['onemind','onemind2','onemind3'] : (r < 0.30 ? ['cross','slash2'] : (r < 0.44 ? ['spin','spin2'] : (r < 0.58 ? ['stab','stab','thrust'] : (r < 0.70 ? ['leap'] : (r < 0.82 ? ['heavy','slash'] : ['thrust','stab'])))));
+    // 三阶段 · 刀枪混用 + 雷：落雷 / 竜閃 / 双竜閃 / 一心三连 / 刀枪组合技，节奏最快
+    // 刀枪组合技（像原版剑圣）：太刀二连 → 长枪横扫（危）→ 换刀逆袈裟 → 长枪疾突（危）
+    if(d > 5.0)      seq = pickSeq([[0.16,['dragon2']],[0.14,['dragon']],[0.13,['bolt']],[0.14,['ks1','ks2','sth']],[0.11,['thrust','stab']],[0.12,['leap']],[0.15,['onemind','onemind2','onemind3']],[0.05,['ks1','ks2','ks3']]], r);
+    else if(d > 3.1) seq = pickSeq([[0.14,['dragon2']],[0.13,['onemind','onemind2','onemind3']],[0.16,['ks1','sweep','ks2','sth']],[0.11,['leap']],[0.11,['spin','spin2']],[0.09,['stab','stab','thrust']],[0.06,['cross','slash2']],[0.06,['sweep','slash2']],[0.08,['ks1','ks2','ks3']],[0.06,['heavy','slash']]], r);
+    else             seq = pickSeq([[0.12,['onemind','onemind2','onemind3']],[0.15,['ks1','ks2','ks3']],[0.20,['ks1','sweep','ks2','sth']],[0.09,['cross','slash2']],[0.11,['spin','spin2']],[0.10,['stab','stab','thrust']],[0.09,['leap']],[0.08,['heavy','slash']],[0.06,['sweep','slash2']]], r);
   }
   i.seq = seq; i.seqIdx = 0;
   startIsshinAttack(seq[0]);
@@ -1927,15 +1955,16 @@ function updateIsshin(dt){
   var d = dist2D(i, p);
 
   if(i.state === 'broken'){
-    if(i.st > 3.2){ i.state='approach'; i.st=0; i.posture=i.maxPosture*0.55; i.thinkT=0.4; }
+    if(i.st > 3.2){ i.state='approach'; i.st=0; i.posture=i.maxPosture*0.55; i.thinkT=0.4; resetIsshinWeapon(); }
     return;
   }
   if(i.state === 'stagger'){
-    if(i.st > 0.95){ i.state='approach'; i.st=0; i.thinkT=0.35; }
+    if(i.st > 0.95){ i.state='approach'; i.st=0; i.thinkT=0.35; resetIsshinWeapon(); }
     return;
   }
   if(i.state === 'recoil'){
     if(i.st > 0.56){ i.state='approach'; i.st=0; i.thinkT=0.22; }   // 被弹刀后小幅僵直约 0.56s
+    if(i.state === 'approach') resetIsshinWeapon();
     return;
   }
   if(i.state === 'dead') return;
@@ -1987,6 +2016,7 @@ function updateIsshin(dt){
           startIsshinAttack(i.seq[i.seqIdx]);
         } else {
           i.state = 'circle'; i.st = 0; i.act = null;
+          resetIsshinWeapon();   // 连段结束：刀 / 枪归位
           i.thinkT = rand(0.9,1.7) - (i.phase===3 ? 0.38 : (i.phase===2 ? 0.2 : 0));
           i.circleT = rand(0.5,1.1);
         }
@@ -2201,6 +2231,7 @@ function deflectSuccess(A){
 }function breakIsshin(){
   if(isshin.state === 'broken') return;
   isshin.state='broken'; isshin.st=0; isshin.act=null;
+  isshin.weapon = (isshin.phase >= 2) ? 'spear' : 'katana';
   isshin.posture = isshin.maxPosture;
   game.hitstop = Math.max(game.hitstop, 0.14);
   game.shake = Math.max(game.shake, 16);
@@ -3470,7 +3501,7 @@ function updateTrail(rig, e, dt){
   rig.katana.visible = !isSpear;
   rig.spear.visible = isSpear;
   rig.tipLocal.set(0, isSpear ? 1.96 : 1.13, 0);
-  rig.baseLocal.set(0, isSpear ? 1.0 : 0.42, 0);
+  rig.baseLocal.set(0, isSpear ? 1.22 : 0.66, 0);   // 拖尾带更窄（只覆盖刃尖一小段）
 
   rig.group.updateMatrixWorld(true);
   var tipW = sw.localToWorld(rig.tipLocal.clone());
@@ -3493,8 +3524,8 @@ function updateTrail(rig, e, dt){
     pos[i*6+3]=s.base.x; pos[i*6+4]=s.base.y; pos[i*6+5]=s.base.z;
   }
   rig.trailGeo.attributes.position.needsUpdate = true;
-  var tOp = (e.state === 'deflect') ? 0.26 : ((e.state === 'attack' && e === player) ? 0.30 : 0.22);
-  tOp *= (0.55 + 0.45*ATK_FX);
+  var tOp = (e.state === 'deflect') ? 0.18 : ((e.state === 'attack' && e === player) ? 0.17 : 0.12);
+  tOp *= (0.55 + 0.45*ATK_FX);   // 整体再乘约 0.8 → 玩家攻击拖尾约 0.14、一心约 0.10，弹刀约 0.15
   rig.trail.material.opacity = rig.trailAlpha*tOp;
   rig.trail.material.color.setHex(e === player ? 0xcfe6ff : 0xffc79a);
 }
