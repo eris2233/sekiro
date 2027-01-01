@@ -65,7 +65,8 @@
 - **一心招式库**：居合一闪、苇名十字斩、跳劈、枪连突、回旋二连斩、竜閃、双竜閃、落雷、一心三连斩等 12 种招式按阶段解锁组合。
 - **三段 Boss 战**：太刀（居合·一闪 / 十字斩）→ 长枪（枪连突 / 回旋二连 / 落雷 / 竜閃）→ 雷暴天（双竜閃 / 一心三连），血量与阶段倍率逐段提升。
 - **忍杀过场**：电影机位、刺入定格、两段血喷、红墨「忍殺」大字。
-- **程序化音画**：无任何图片 / 音频文件，贴图与音效全部运行时生成。
+- **程序化音画**：场景、角色、贴图与音效全部运行时生成，无任何外部图片 / 音频文件。
+- **动作捕捉数据**：部分挥砍动作（玩家三段连招、一心的连斩 / 重劈 / 苇名十字斩 / 回旋二连斩）由 **Adobe Mixamo** 免费动作库的动捕片段重定向驱动（逐帧反解为游戏骨架姿态参数，命中时机与原节奏严格对齐）；突刺、横扫、居合、竜閃、一心三连等「危」招的起手剪影与忍杀过场保留手调关键帧，保证可读性。
 - **桌面 + 手机 / 平板**：触屏虚拟摇杆与按键、页面内自动横屏、刘海安全区；桌面端防误触（拦右键菜单、中键滚动、后退手势、误关标签提示）。
 - **单文件离线**：双击即玩，也可直接丢进任何静态托管。
 
@@ -138,8 +139,34 @@ node -e "const fs=require('fs');const html=fs.readFileSync('sekiro-3d-duel.html'
 
 ---
 
+## 动作素材：Mixamo 动捕
+
+部分挥砍动作使用 [Adobe Mixamo](https://www.mixamo.com/) 的免费动作库片段（Mixamo 允许把角色与动作免版税用于游戏，包括商业项目；但不允许把原始文件当作素材包再分发）。**本仓库不包含任何 Mixamo 的 FBX / 角色模型文件**，只内嵌了重定向后的姿态参数。
+
+| 游戏内招式 | Mixamo 动作片段（官方名称） |
+| --- | --- |
+| 玩家连招① 袈裟斩 | Great Sword Slash（Low Slash） |
+| 玩家连招② 逆风 | Great Sword Slash 3（Crouching Slash） |
+| 玩家连招③ 兜割 | Great Sword Slash 5（Downward Slash） |
+| 一心 连斩 / 连斩三 | Great Sword Slash 2（Power Slash） / Great Sword Slash 5 |
+| 一心 连斩二 | Great Sword Slash（Low Slash） |
+| 一心 重劈 / 回旋二连斩 | Great Sword Slash 2（Power Slash） / Great Sword High Spin Attack |
+| 一心 苇名十字斩 | Sword And Shield Slash 3（Cross Slash） |
+
+处理流程（离线，一次性）：
+
+1. 在 Mixamo（需 Adobe ID 登录，中国国家代码账号目前不可用）按名称搜索并下载 FBX 动画（without skin）；本项目数据取自公开镜像 `Linzhan/Mixamo-Animations-Characters`，仅用于本地转换。
+2. `tools/mixamo/convert.mjs` 用 three.js `FBXLoader` 逐帧采样骨骼世界坐标，反解为游戏骨架的 17 个姿态参数（躯干俯仰 / 侧倾、头、双肩三轴、双肘、刀向、双腿髋膝），手掌朝向由手骨方向估算。
+3. 自动检测「出刀帧」（手速峰值），游戏内按「蓄势 → 出刀 → 收势」三段把 0.3~0.8 秒的招式时间映射到整段动捕（`mixPlay`），因此**命中判定时刻与原先完全一致**，招式节奏不变。
+4. 结果压缩为整数数组内嵌在 HTML 的 `MIX_TRACKS` 数据块里（约 50KB）。
+
+**关闭 / 对比**：在地址栏加 `?mix=0` 可回到纯手调关键帧版本（`sekiro-3d-duel.html?mix=0`）。未接入 Mixamo 的招式（突刺、横扫、居合·一闪、竜閃、双竜閃、一心三连、跳劈等）本来就带专属起手剪影或位移逻辑，继续使用手调动画。
+
+---
+
 ## 致谢与许可
 
 - 渲染引擎：[Three.js](https://threejs.org/) r150（MIT License）。
+- 动作数据：[Adobe Mixamo](https://www.mixamo.com/)（免费，本项目仅内嵌重定向后的姿态参数，不再分发原始文件）。
 - 灵感与致敬：《只狼：影逝二度》（FromSoftware）。
 - 本项目代码（不含 Three.js）供学习交流使用；转载请注明出处，请勿商用。
