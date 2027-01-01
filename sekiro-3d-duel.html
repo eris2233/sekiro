@@ -1407,11 +1407,22 @@ var ATK = {
   thrust:   {w:0.62, a:0.15, r:0.48, range:4.3, arc:0.40, dmg:38, post:28, dp:12,  kind:'thrust', lunge:5.2, heavy:false},
   sweep:    {w:0.54, a:0.14, r:0.44, range:3.4, arc:1.70, dmg:34, post:32, dp:10,  kind:'sweep',  lunge:1.5, heavy:false},
   bolt:     {w:0.90, a:0.12, r:0.55, range:9.5, arc:3.20, dmg:46, post:22, dp:8,   kind:'bolt',   lunge:0,   heavy:false},
-  // ---- 一心原作招式（第三阶段为主）----
-  cross:    {w:0.44, a:0.10, r:0.36, range:3.5, arc:1.25, dmg:30, post:42, dp:20,  kind:'cross',   lunge:2.4, heavy:true},   // 苇名十字斩：瞬步交叉斩
-  dragon:   {w:0.62, a:0.14, r:0.52, range:16.0, arc:0.90, dmg:38, post:0,  dp:14,  kind:'dragon',  lunge:0,   heavy:false},  // 竜閃：月牙冲击波（危 · 只能跳跃或弹刀）
-  onemind:  {w:0.52, a:0.26, r:0.46, range:4.4, arc:1.60, dmg:44, post:0,  dp:24,  kind:'onemind', lunge:3.2, heavy:true}    // 一心：瞬步三连斩（危 · 可弹可闪）
+  // ---- 一心原作招式（第一 ~ 三阶段）----
+  iai:      {w:0.40, a:0.10, r:0.50, range:5.6, arc:0.55, dmg:38, post:30, dp:14,  kind:'iai',     lunge:10.5, heavy:false}, // 居合·一闪：危 · 拔刀突进（可弹 / 可见切）
+  cross:    {w:0.44, a:0.10, r:0.36, range:3.5, arc:1.25, dmg:30, post:42, dp:20,  kind:'cross',   lunge:2.4,  heavy:true},  // 苇名十字斩：瞬步交叉斩
+  dragon:   {w:0.62, a:0.14, r:0.52, range:16.0, arc:0.90, dmg:38, post:0, dp:14,  kind:'dragon',  lunge:0,    heavy:false}, // 竜閃：月牙冲击波（危 · 只能跳跃或弹刀）
+  dragon2:  {w:0.66, a:0.16, r:0.58, range:16.0, arc:0.90, dmg:38, post:0, dp:14,  kind:'dragon2', lunge:0,    heavy:false}, // 双竜閃：扇形三道月牙（危 · 三阶段）
+  onemind:  {w:0.46, a:0.20, r:0.30, range:4.4, arc:1.60, dmg:28, post:0, dp:12,  kind:'onemind', lunge:3.0,  heavy:true},  // 一心·三连之一
+  onemind2: {w:0.24, a:0.14, r:0.28, range:4.2, arc:1.70, dmg:26, post:0, dp:10,  kind:'onemind2',lunge:2.4,  heavy:true},
+  onemind3: {w:0.30, a:0.16, r:0.52, range:4.4, arc:1.80, dmg:32, post:0, dp:12,  kind:'onemind3',lunge:2.6,  heavy:true},
+  // ---- 长枪 / 体术系普通招（二阶段起）----
+  stab:     {w:0.30, a:0.08, r:0.26, range:4.0, arc:0.50, dmg:22, post:20, dp:8,   kind:'stab',    lunge:2.6,  heavy:false}, // 枪·连突
+  spin:     {w:0.42, a:0.14, r:0.30, range:3.7, arc:1.75, dmg:26, post:28, dp:11,  kind:'spin',    lunge:1.4,  heavy:false}, // 回旋斩·前半
+  spin2:    {w:0.24, a:0.14, r:0.42, range:3.7, arc:1.75, dmg:28, post:30, dp:12,  kind:'spin2',   lunge:1.4,  heavy:true},  // 回旋斩·后半（反手）
+  leap:     {w:0.62, a:0.14, r:0.50, range:3.8, arc:1.05, dmg:34, post:36, dp:16,  kind:'leap',    lunge:3.2,  heavy:true}   // 跳劈：纵身跃起后抡刀砸落
 };
+// 会显示「危」字的招式类型
+var PERIL_KINDS = {thrust:1, sweep:1, bolt:1, iai:1, dragon:1, dragon2:1, onemind:1, onemind2:1, onemind3:1};
 function atkScale(i){ return i.phase === 3 ? 1.25 : (i.phase === 2 ? 1.12 : 1); }
 var P_ATK = {range:2.45, arc:0.95, dmg:7, dmg3:9.5};
 
@@ -1856,17 +1867,20 @@ function chooseAttack(){
   var d = dist2D(i, player);
   var r = rnd(), seq;
   if(i.phase === 1){
-    if(d > 4.2)      seq = r < 0.5 ? ['thrust'] : ['heavy'];
-    else if(d > 2.9) seq = r < 0.55 ? ['slash','slash2'] : (r < 0.8 ? ['slash','slash2','slash3'] : ['thrust']);
-    else             seq = r < 0.28 ? ['heavy'] : (r < 0.52 ? ['sweep'] : (r < 0.74 ? ['thrust'] : ['slash','slash2']));
+    // 一阶段 · 太刀：连斩 / 重劈 / 危·突刺 / 危·横扫 / 危·居合一闪 / 十字斩 / 跳劈
+    if(d > 4.2)      seq = r < 0.32 ? ['thrust'] : (r < 0.60 ? ['iai'] : (r < 0.80 ? ['cross','slash2'] : ['slash','slash2','slash3']));
+    else if(d > 2.9) seq = r < 0.24 ? ['slash','slash2','slash3'] : (r < 0.44 ? ['cross','slash2'] : (r < 0.62 ? ['iai'] : (r < 0.80 ? ['leap'] : ['thrust','slash'])));
+    else             seq = r < 0.20 ? ['heavy'] : (r < 0.38 ? ['sweep'] : (r < 0.54 ? ['thrust'] : (r < 0.70 ? ['cross','slash2'] : (r < 0.86 ? ['slash','slash2'] : ['iai']))));
   } else if(i.phase === 2){
-    if(d > 4.2)      seq = r < 0.45 ? ['bolt'] : (r < 0.7 ? ['thrust','slash'] : ['dragon']);
-    else if(d > 2.9) seq = r < 0.4 ? ['slash','slash2','slash3'] : (r < 0.62 ? ['thrust','slash'] : (r < 0.82 ? ['sweep'] : ['cross','slash2']));
-    else             seq = r < 0.22 ? ['heavy','slash'] : (r < 0.44 ? ['sweep','slash2'] : (r < 0.68 ? ['thrust','slash'] : (r < 0.86 ? ['slash2','slash3'] : ['cross','slash2'])));
+    // 二阶段 · 长枪：落雷 / 竜閃 / 枪连突（接危突刺）/ 回旋斩二连 / 跳劈 / 横扫 / 十字斩
+    if(d > 4.2)      seq = r < 0.26 ? ['bolt'] : (r < 0.46 ? ['dragon'] : (r < 0.66 ? ['stab','stab','thrust'] : (r < 0.84 ? ['thrust','stab'] : ['leap'])));
+    else if(d > 2.9) seq = r < 0.24 ? ['stab','stab','thrust'] : (r < 0.44 ? ['slash','slash2','slash3'] : (r < 0.60 ? ['sweep','slash2'] : (r < 0.76 ? ['cross','slash2'] : (r < 0.90 ? ['leap'] : ['spin','spin2']))));
+    else             seq = r < 0.16 ? ['heavy','slash'] : (r < 0.32 ? ['sweep','slash2'] : (r < 0.46 ? ['thrust','stab'] : (r < 0.62 ? ['spin','spin2'] : (r < 0.76 ? ['leap'] : (r < 0.90 ? ['cross','slash2'] : ['stab','stab','thrust'])))));
   } else {
-    if(d > 5.0)      seq = r < 0.38 ? ['dragon'] : (r < 0.62 ? ['bolt'] : (r < 0.84 ? ['thrust','slash'] : ['onemind']));
-    else if(d > 3.1) seq = r < 0.26 ? ['dragon'] : (r < 0.5 ? ['onemind'] : (r < 0.74 ? ['slash','slash2','slash3'] : (r < 0.88 ? ['sweep','slash2'] : ['cross','slash2'])));
-    else             seq = r < 0.24 ? ['onemind'] : (r < 0.46 ? ['cross','slash2'] : (r < 0.64 ? ['heavy','slash'] : (r < 0.82 ? ['thrust','slash'] : ['sweep','slash2'])));
+    // 三阶段 · 雷：落雷 / 竜閃 / 双竜閃 / 一心三连 / 居合不在（持枪）——全部招式混搭，节奏更快
+    if(d > 5.0)      seq = r < 0.22 ? ['dragon2'] : (r < 0.42 ? ['dragon'] : (r < 0.60 ? ['bolt'] : (r < 0.78 ? ['thrust','stab'] : (r < 0.90 ? ['leap'] : ['onemind','onemind2','onemind3']))));
+    else if(d > 3.1) seq = r < 0.16 ? ['dragon2'] : (r < 0.32 ? ['onemind','onemind2','onemind3'] : (r < 0.46 ? ['leap'] : (r < 0.58 ? ['spin','spin2'] : (r < 0.72 ? ['stab','stab','thrust'] : (r < 0.86 ? ['cross','slash2'] : ['sweep','slash2'])))));
+    else             seq = r < 0.16 ? ['onemind','onemind2','onemind3'] : (r < 0.30 ? ['cross','slash2'] : (r < 0.44 ? ['spin','spin2'] : (r < 0.58 ? ['stab','stab','thrust'] : (r < 0.70 ? ['leap'] : (r < 0.82 ? ['heavy','slash'] : ['thrust','stab'])))));
   }
   i.seq = seq; i.seqIdx = 0;
   startIsshinAttack(seq[0]);
@@ -1973,20 +1987,45 @@ function enemyResolveHit(A){
   if(A.heavy) sfxSwingHeavy(); else sfxSwing();
   spawnSlash(i, A.heavy, i.phase===2 ? 0xffb98a : 0xbfe0ff, A.heavy ? 0 : -Math.PI/2);
   if(A.kind === 'bolt') castBolt(i, p);
-  if(A.kind === 'dragon'){
+  if(A.kind === 'dragon' || A.kind === 'dragon2'){
     sfxSwingHeavy();
-    spawnWave(i.x + Math.sin(i.facing)*1.0, 1.15, i.z + Math.cos(i.facing)*1.0, i.facing,
-              i.phase === 3 ? 0xffb070 : 0xbfe0ff, 15, 1.25);
+    var dgx = i.x + Math.sin(i.facing)*1.0, dgz = i.z + Math.cos(i.facing)*1.0;
+    spawnWave(dgx, 1.15, dgz, i.facing, i.phase === 3 ? 0xffb070 : 0xbfe0ff, 15, 1.25);
     spawnSlash(i, true, 0xffc79a, 0, 0.2, 0.26, 1.15, 0.9);
+    if(A.kind === 'dragon2'){
+      // 双竜閃：主月牙之后，左右各追一道偏 0.22 弧度的月牙（先后飞出，可跳可弹）
+      var dgAng = i.facing;
+      game.delayed.push({t:0.13, fn:function(){ spawnWave(dgx, 1.15, dgz, dgAng - 0.22, 0xff9a52, 15, 1.32); sfxSwing(); }});
+      game.delayed.push({t:0.26, fn:function(){ spawnWave(dgx, 1.15, dgz, dgAng + 0.22, 0xff9a52, 15, 1.32); sfxSwing(); }});
+    }
     return;
   }
-  if(A.kind === 'onemind'){
-    // 一心：瞬步三连斩，额外两刀只做视觉与补声
-    game.delayed.push({t:0.06, fn:function(){ spawnSlash(i, true, 0xffc79a, 0, -0.5, 0.24, 1.1, 0.85); sfxSwing(); }});
-    game.delayed.push({t:0.13, fn:function(){ spawnSlash(i, true, 0xffc79a, 0, 0.55, 0.24, 1.15, 0.9); sfxSwingHeavy(); }});
-  }
   if(A.kind === 'cross'){
-    game.delayed.push({t:0.05, fn:function(){ spawnSlash(i, true, 0xffc79a, 0.25, -0.5, 0.2, 0.95, 0.8); sfxSwing(); }});
+    // 苇名十字斩：交叉的两道弧光一先一后掠过
+    spawnSlash(i, true, 0xffd0a0, 0.14, -0.70, 0.22, 1.0, 0.85);
+    game.delayed.push({t:0.05, fn:function(){ spawnSlash(i, true, 0xffd0a0, 0.14, 0.70, 0.22, 1.05, 0.9); sfxSwing(); }});
+  }
+  if(A.kind === 'leap'){
+    // 跳劈落地冲击（视觉 / 镜头；命中判定在落点瞬间已完成）
+    var lx = i.x + Math.sin(i.facing)*1.3, lz = i.z + Math.cos(i.facing)*1.3;
+    game.delayed.push({t:0.11, fn:function(){
+      spawnRing(lx, 0.07, lz, 0xffc79a, 0.95, 0.22);
+      spawnImpact(lx, 0.35, lz, 1.05, 0xffd6a8, 0.13);
+      sparkBurst(lx, 0.25, lz, 18, 1.05, 0, 0);
+      FX.spawn(lx, 0.2, lz, 22, {speed:2.6, life:0.5, g:1.2, r:0.42, gc:0.36, b:0.30, size:0.12});
+      game.shake = Math.max(game.shake, 11);
+    }});
+  }
+  if(A.kind === 'iai'){
+    // 居合·一闪：拔刀后的横斩残光 + 起步尘烟
+    game.delayed.push({t:0.04, fn:function(){
+      spawnSlash(i, true, 0xffe0b8, -Math.PI/2, 0.30, 0.20, 1.05, 0.85);
+      FX.spawn(i.x - Math.sin(i.facing)*0.4, 0.15, i.z - Math.cos(i.facing)*0.4, 16, {speed:1.6, life:0.45, g:1.5, r:0.42, gc:0.36, b:0.30, size:0.10});
+    }});
+  }
+  if(A.kind === 'spin' || A.kind === 'spin2'){
+    // 回旋斩：主刀光之外再叠一道反方向的弧光，强化「转一圈」的观感
+    spawnSlash(i, false, i.phase===2 ? 0xffb98a : 0xbfe0ff, -Math.PI/2, A.kind === 'spin' ? 0.52 : -0.52, 0.19, 0.95, 0.8);
   }
 
   if(!inArc(i, p, A.range, A.arc)) return;
@@ -1998,8 +2037,8 @@ function enemyResolveHit(A){
   }
   if(A.kind === 'bolt' && -p.jumpY > 0.18) return;
 
-  // 见切：突刺 + 朝对方闪避
-  if(A.kind === 'thrust' && p.state === 'dodge' && p.dodgeToward && p.st < 0.3){ mikiri(); return; }
+  // 见切：突刺 / 居合一闪 + 朝对方闪避
+  if((A.kind === 'thrust' || A.kind === 'iai') && p.state === 'dodge' && p.dodgeToward && p.st < 0.3){ mikiri(); return; }
   if(p.invuln > 0) return;
 
   // 必须面向敌人才算格挡成功
@@ -2957,7 +2996,7 @@ function poseIsshin(e){
   }
   else if(st === 'attack' && e.act){
     var a = e.act, A = a.atk, ph = a.phase, tt = a.t;
-    if(A.kind === 'thrust'){
+    if(A.kind === 'thrust' || A.kind === 'stab'){
       if(ph === 'windup'){
         // 突刺起手：前 55% 快速把刀收到右腰侧、刀身放平直指玩家，左手前探「量距」，侧身沉腰
         // —— 剪影是一条指向你的直线；后 45% 停住瞄准并轻微前压蓄力
@@ -3034,7 +3073,7 @@ function poseIsshin(e){
         P.thR = -0.5; P.knR = 0.45; P.thL = 0.4; P.knL = 0.45;
       }
     }
-    else if(A.kind === 'dragon'){
+    else if(A.kind === 'dragon' || A.kind === 'dragon2'){
       if(ph === 'windup'){
         var qd = easeOut(Math.min(1, tt/A.w));
         P.shRx = lerp(-0.62, -2.60, qd); P.shRz = lerp(0.22, 0.0, qd);
@@ -3050,20 +3089,148 @@ function poseIsshin(e){
         P.thR = -0.55; P.knR = 0.55; P.thL = 0.42; P.knL = 0.5;
       }
     }
-    else if(A.kind === 'onemind'){
+    else if(A.kind === 'onemind' || A.kind === 'onemind2' || A.kind === 'onemind3'){
+      // 一心 · 瞬步三连斩：右斜斩 → 反手回撩 → 双手大上段兜割（每一刀都可单独弹开 / 闪避）
+      var om = A.kind;
       if(ph === 'windup'){
         var qo = easeOut(Math.min(1, tt/A.w));
-        P.shRx = lerp(-0.62, -0.35, qo); P.shRz = lerp(0.22, 0.85, qo);
-        P.elRx = lerp(-0.90, -1.10, qo); P.blade = lerp(0.50, 1.50, qo);
-        P.torsoZ = lerp(0, -0.42, qo); P.torsoX = lerp(0.06, 0.10, qo);
+        if(om === 'onemind2'){
+          P.shRx = lerp(-0.75, -0.42, qo); P.shRz = lerp(-0.80, -0.98, qo);
+          P.elRx = lerp(-0.30, -1.02, qo); P.blade = lerp(1.38, 1.52, qo);
+          P.torsoZ = lerp(0.40, 0.50, qo); P.torsoX = 0.32;
+        } else if(om === 'onemind3'){
+          P.shRx = lerp(-0.75, -1.85, qo); P.shRz = lerp(0.80, 0.50, qo);
+          P.elRx = lerp(-0.30, -0.72, qo); P.blade = lerp(1.38, 2.12, qo);
+          P.torsoZ = lerp(0.20, -0.20, qo); P.torsoX = lerp(0.30, 0.14, qo);
+        } else {
+          P.shRx = lerp(-0.62, -0.35, qo); P.shRz = lerp(0.22, 0.85, qo);
+          P.elRx = lerp(-0.90, -1.10, qo); P.blade = lerp(0.50, 1.50, qo);
+          P.torsoZ = lerp(0, -0.42, qo); P.torsoX = lerp(0.06, 0.10, qo);
+        }
         P.shLx = -1.0; P.elLx = -1.2;
         P.thR = -0.30; P.knR = 0.50; P.thL = 0.25; P.knL = 0.50;
       } else {
         var qp = easeOut(Math.min(1, tt/0.12));
-        P.shRx = lerp(-0.35, -0.75, qp); P.shRz = lerp(0.85, -0.80, qp);
-        P.elRx = lerp(-1.10, -0.30, qp); P.blade = lerp(1.50, 1.38, qp);
-        P.torsoZ = lerp(-0.42, 0.40, qp); P.torsoX = lerp(0.10, 0.34, qp);
+        if(om === 'onemind2'){
+          P.shRx = -0.42; P.shRz = lerp(-0.98, 0.86, qp);
+          P.elRx = lerp(-1.02, -0.30, qp); P.blade = lerp(1.52, 1.34, qp);
+          P.torsoZ = lerp(0.50, -0.40, qp); P.torsoX = 0.32;
+        } else if(om === 'onemind3'){
+          P.shRx = lerp(-1.85, -0.48, qp); P.shRz = lerp(0.50, -0.55, qp);
+          P.elRx = lerp(-0.72, -0.14, qp); P.blade = lerp(2.12, -0.34, qp);
+          P.torsoZ = lerp(-0.20, 0.34, qp); P.torsoX = lerp(0.14, 0.46, qp);
+          P.shLx = lerp(-1.0, -0.5, qp); P.elLx = -0.9;
+        } else {
+          P.shRx = lerp(-0.35, -0.75, qp); P.shRz = lerp(0.85, -0.80, qp);
+          P.elRx = lerp(-1.10, -0.30, qp); P.blade = lerp(1.50, 1.38, qp);
+          P.torsoZ = lerp(-0.42, 0.40, qp); P.torsoX = lerp(0.10, 0.34, qp);
+        }
         P.thR = -0.62; P.knR = 0.50; P.thL = 0.50; P.knL = 0.55;
+      }
+    }
+    else if(A.kind === 'spin' || A.kind === 'spin2'){
+      // 回旋斩二连：右→左 → 左→右 的贴胸水平横扫
+      if(A.kind === 'spin'){
+        if(ph === 'windup'){
+          var qs = easeOut(Math.min(1, tt/A.w));
+          P.shRx = lerp(-0.62, -1.50, qs); P.shRz = lerp(0.22, -1.55, qs);
+          P.elRx = lerp(-0.90, -0.25, qs); P.blade = lerp(0.50, 1.25, qs);
+          P.torsoX = lerp(0.06, 0.16, qs); P.torsoZ = lerp(0, 0.46, qs);
+          P.shLx = -0.7; P.shLz = -0.5; P.elLx = -0.5;
+          P.thR = -0.46; P.knR = 0.74; P.thL = 0.44; P.knL = 0.68; P.hipY = -0.08*qs;
+        } else {
+          var qs2 = easeOut(Math.min(1, tt/0.10));
+          P.shRx = -1.50; P.shRz = lerp(-1.65, 1.15, qs2);
+          P.elRx = -0.22; P.blade = lerp(1.25, 1.35, qs2);
+          P.torsoX = 0.24; P.torsoZ = lerp(0.48, -0.12, qs2);
+          P.shLx = lerp(-0.7, -1.0, qs2); P.shLz = lerp(-0.5, 0.2, qs2); P.elLx = -0.6;
+          P.thR = -0.58; P.knR = 0.60; P.thL = 0.40; P.knL = 0.52; P.hipY = -0.06;
+        }
+      } else {
+        if(ph === 'windup'){
+          var qr = easeOut(Math.min(1, tt/A.w));
+          P.shRx = -1.50; P.shRz = lerp(1.15, 1.48, qr);
+          P.elRx = -0.22; P.blade = lerp(1.35, 1.30, qr);
+          P.torsoX = 0.24; P.torsoZ = lerp(-0.12, -0.52, qr);
+          P.shLx = -1.0; P.shLz = 0.2; P.elLx = -0.6;
+          P.thR = -0.48; P.knR = 0.66; P.thL = 0.42; P.knL = 0.62; P.hipY = -0.07;
+        } else {
+          var qr2 = easeOut(Math.min(1, tt/0.10));
+          P.shRx = -1.50; P.shRz = lerp(1.48, -1.35, qr2);
+          P.elRx = -0.22; P.blade = lerp(1.30, 1.25, qr2);
+          P.torsoX = 0.24; P.torsoZ = lerp(-0.52, 0.42, qr2);
+          P.shLx = lerp(-1.0, -0.6, qr2); P.shLz = lerp(0.2, -0.5, qr2); P.elLx = -0.5;
+          P.thR = -0.58; P.knR = 0.60; P.thL = 0.40; P.knL = 0.52; P.hipY = -0.06;
+        }
+      }
+    }
+    else if(A.kind === 'leap'){
+      // 跳劈：蹲身 → 纵身跃起举刀过顶（rootY 抬高） → 下坠抡劈落地
+      if(ph === 'windup'){
+        var qj = Math.min(1, tt/A.w), qle = easeOut(qj);
+        var lair = clamp((qj - 0.28)/0.72, 0, 1);
+        P.rootY = -0.95*easeOut(lair);
+        P.shRx = lerp(-0.62, -2.95, qle); P.shRz = lerp(0.22, 0.0, qle);
+        P.elRx = lerp(-0.9, -0.45, qle); P.blade = lerp(0.5, 2.62, qle);
+        P.torsoX = lerp(0.06, -0.22, qle);
+        P.shLx = -1.7; P.elLx = -1.45;
+        P.thR = lerp(-0.30, -0.95, qle); P.knR = lerp(0.40, 1.55, qle);
+        P.thL = lerp(0.18, 0.25, qle); P.knL = lerp(0.35, 1.15, qle);
+      } else {
+        var qlf = easeOut(Math.min(1, tt/0.09));
+        P.rootY = -0.95*(1 - qlf);
+        P.shRx = lerp(-2.95, -0.35, qlf); P.elRx = lerp(-0.45, -0.18, qlf);
+        P.blade = lerp(2.62, -0.55, qlf);
+        P.torsoX = lerp(-0.22, 0.52, qlf);
+        P.thR = lerp(-0.95, -0.78, qlf); P.knR = lerp(1.55, 0.95, qlf);
+        P.thL = lerp(0.25, 0.55, qlf); P.knL = lerp(1.15, 0.80, qlf);
+        P.hipY = -0.09*qlf;
+        P.shLx = -1.2; P.elLx = -0.9;
+      }
+    }
+    else if(A.kind === 'cross'){
+      // 苇名十字斩：侧身把刀收到左腰前蓄势 → 一步踏出斜劈成十字
+      if(ph === 'windup'){
+        var qc = easeOut(Math.min(1, tt/(A.w*0.8)));
+        P.shRx = lerp(-0.62, -0.85, qc); P.shRz = lerp(0.22, 0.95, qc);
+        P.elRx = lerp(-0.90, -1.15, qc); P.blade = lerp(0.50, 1.35, qc);
+        P.torsoX = lerp(0.06, 0.14, qc); P.torsoZ = lerp(0, 0.48, qc);
+        P.shLx = -1.1; P.shLz = -0.1; P.elLx = -1.0;
+        P.thR = -0.36; P.knR = 0.56; P.thL = 0.24; P.knL = 0.48; P.hipY = -0.06*qc;
+      } else {
+        var qc2 = easeOut(Math.min(1, tt/0.10));
+        P.shRx = lerp(-0.85, -1.15, qc2); P.shRz = lerp(0.95, -1.15, qc2);
+        P.elRx = lerp(-1.15, -0.22, qc2); P.blade = lerp(1.35, 1.30, qc2);
+        P.torsoX = lerp(0.14, 0.30, qc2); P.torsoZ = lerp(0.48, -0.42, qc2);
+        P.shLx = -0.6; P.shLz = -0.2; P.elLx = -0.7;
+        P.thR = -0.62; P.knR = 0.52; P.thL = 0.48; P.knL = 0.52; P.hipY = -0.07;
+      }
+    }
+    else if(A.kind === 'iai'){
+      // 居合·一闪：深蹲侧身、刀收左腰后（拔刀术起手）→ 拔刀横斩，长弓步前压
+      if(ph === 'windup'){
+        var qi = easeOut(Math.min(1, tt/(A.w*0.7)));
+        var qih = clamp((tt - A.w*0.7)/(A.w*0.3), 0, 1);
+        P.shRx = lerp(-0.62, 0.42, qi); P.shRz = lerp(0.22, 0.92, qi);
+        P.elRx = lerp(-0.90, -1.42, qi); P.blade = lerp(0.50, 1.30, qi);
+        P.torsoX = lerp(0.06, 0.24, qi); P.torsoZ = lerp(0, -0.52, qi);
+        P.headX = 0.06*qi;
+        P.shLx = lerp(-0.5, -0.9, qi); P.shLz = 0.3*qi; P.elLx = lerp(-0.85, -1.1, qi);
+        P.thR = lerp(-0.30, -0.78, qi); P.knR = lerp(0.40, 1.15, qi);
+        P.thL = lerp(0.18, 0.62, qi); P.knL = lerp(0.35, 0.95, qi);
+        P.hipY = -0.14*qi;
+        var qit = Math.sin(tt*44)*0.008*qih;
+        P.shRx += qit; P.blade -= qit;
+      } else {
+        var qi2 = easeOut(Math.min(1, tt/0.09));
+        P.shRx = lerp(0.42, -1.02, qi2); P.shRz = lerp(0.92, -1.20, qi2);
+        P.elRx = lerp(-1.42, -0.14, qi2); P.blade = lerp(1.30, 1.25, qi2);
+        P.torsoX = lerp(0.24, 0.38, qi2); P.torsoZ = lerp(-0.52, 0.42, qi2);
+        P.headX = 0;
+        P.shLx = lerp(-0.9, -0.4, qi2); P.shLz = lerp(0.3, -0.3, qi2); P.elLx = -0.8;
+        P.thR = lerp(-0.78, -0.86, qi2); P.knR = lerp(1.15, 0.50, qi2);
+        P.thL = 0.62; P.knL = lerp(0.95, 0.50, qi2);
+        P.hipY = lerp(-0.14, -0.09, qi2);
       }
     }
     else if(A.heavy){
@@ -3491,7 +3658,7 @@ function drawHUD(){
   // 危
   if(isshin.state === 'attack' && isshin.act){
     var kind = isshin.act.atk.kind;
-    if((kind === 'thrust' || kind === 'sweep' || kind === 'bolt' || kind === 'dragon' || kind === 'onemind') &&
+    if(PERIL_KINDS[kind] &&
         isshin.act.phase === 'windup' && isshin.act.t > isshin.act.atk.w*0.3){
       var hp = worldToHud(isshin.x, 2.5, isshin.z);
       var fade = clamp((isshin.act.atk.w - isshin.act.t)/0.2, 0, 1);
